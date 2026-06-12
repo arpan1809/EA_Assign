@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Express Analytics | AI Doc Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-dark: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.1) 0%, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            padding: 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+        }
+
+        main {
+            flex: 1;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 2rem 4rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .search-area {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 1rem 1.5rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-container {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .answer-box {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .sources-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .source-tag {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .feedback-area {
+            margin-top: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .feedback-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        .feedback-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .loader {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .sidebar {
+            font-size: 0.9rem;
+        }
+
+        .docs-list {
+            margin-top: 1rem;
+        }
+
+        .doc-item {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>DocAssistant AI</h1>
+        <p class="subtitle">Self-Corrective RAG for Technical Documentation</p>
+    </header>
+
+    <main>
+        <section class="card">
+            <div class="search-area">
+                <input type="text" id="questionInput" placeholder="Ask a question about your indexed docs...">
+                <button id="sendBtn">Ask Assistant</button>
+            </div>
+            
+            <div id="loading" style="display: none; text-align: center; padding: 2rem;">
+                <div class="loader" style="display: inline-block;"></div>
+                <p style="margin-top: 1rem; color: var(--text-dim);">Analyzing & Retrieving...</p>
+            </div>
+
+            <div id="result" class="result-container">
+                <div class="answer-box" id="answer"></div>
+                
+                <div class="sources-area">
+                    <div class="sources-title">Sources</div>
+                    <div id="sources"></div>
+                </div>
+
+                <div class="feedback-area">
+                    <span style="color: var(--text-dim); font-size: 0.9rem;">Was this helpful?</span>
+                    <button class="feedback-btn" onclick="sendFeedback('up')">👍</button>
+                    <button class="feedback-btn" onclick="sendFeedback('down')">👎</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card sidebar">
+            <h2 style="font-size: 1.2rem; margin-bottom: 1rem;">Indexed Knowledge</h2>
+            <div id="docsList" class="docs-list">
+                <p style="color: var(--text-dim);">Loading indexed documents...</p>
+            </div>
+            
+            <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <h3 style="font-size: 1rem; margin-bottom: 0.75rem;">Ingest New Doc</h3>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                    <input type="text" id="urlInput" placeholder="Enter URL (Markdown/HTML)" style="font-size: 0.875rem;">
+                    <button id="ingestBtn" style="padding: 0 1rem; font-size: 0.875rem;">Ingest URL</button>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <input type="file" id="fileInput" accept=".md,.txt,.markdown" style="font-size: 0.8rem; color: var(--text-dim);">
+                    <button id="fileIngestBtn" style="padding: 0 1rem; font-size: 0.875rem;">Upload File</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = "";
+        let lastQuestion = "";
+        let lastAnswer = "";
+
+        async function fetchDocs() {
+            try {
+                const res = await fetch(`${API_BASE}/documents`);
+                const data = await res.json();
+                const list = document.getElementById('docsList');
+                if (data.documents.length === 0) {
+                    list.innerHTML = '<p style="color: var(--text-dim);">No documents indexed yet.</p>';
+                    return;
+                }
+                list.innerHTML = data.documents.map(doc => `<div class="doc-item">${doc}</div>`).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        document.getElementById('sendBtn').addEventListener('click', async () => {
+            const question = document.getElementById('questionInput').value;
+            if (!question) return;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('sendBtn').disabled = true;
+
+            try {
+                const res = await fetch(`${API_BASE}/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.detail || `Request failed (${res.status})`);
+                }
+
+                lastQuestion = question;
+                lastAnswer = data.answer;
+                document.getElementById('answer').innerText = data.answer;
+                document.getElementById('sources').innerHTML = data.sources.map(s => `<span class="source-tag">${s}</span>`).join('');
+                
+                document.getElementById('result').style.display = 'block';
+            } catch (err) {
+                const msg = err.message || "Request failed. Check the server terminal for details.";
+                alert(msg.length > 300 ? msg.slice(0, 300) + "…" : msg);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('sendBtn').disabled = false;
+            }
+        });
+
+        document.getElementById('ingestBtn').addEventListener('click', async () => {
+            const url = document.getElementById('urlInput').value;
+            if (!url) return;
+
+            document.getElementById('ingestBtn').disabled = true;
+            document.getElementById('ingestBtn').innerText = "Ingesting...";
+
+            try {
+                const res = await fetch(`${API_BASE}/ingest`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ urls: [url] })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Ingestion failed");
+                alert(data.message);
+                fetchDocs();
+                document.getElementById('urlInput').value = '';
+            } catch (err) {
+                alert(err.message || "Ingestion failed.");
+            } finally {
+                document.getElementById('ingestBtn').disabled = false;
+                document.getElementById('ingestBtn').innerText = "Ingest URL";
+            }
+        });
+
+        document.getElementById('fileIngestBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            document.getElementById('fileIngestBtn').disabled = true;
+            document.getElementById('fileIngestBtn').innerText = "Uploading...";
+
+            try {
+                const formData = new FormData();
+                formData.append('files', file);
+                const res = await fetch(`${API_BASE}/ingest`, { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Upload failed");
+                alert(data.message);
+                fetchDocs();
+                fileInput.value = '';
+            } catch (err) {
+                alert(err.message || "Upload failed.");
+            } finally {
+                document.getElementById('fileIngestBtn').disabled = false;
+                document.getElementById('fileIngestBtn').innerText = "Upload File";
+            }
+        });
+
+        async function sendFeedback(type) {
+            if (!lastQuestion || !lastAnswer) {
+                alert("Ask a question first before submitting feedback.");
+                return;
+            }
+            const comment = type === 'down'
+                ? prompt("Optional: what was wrong with this answer?") || null
+                : null;
+            try {
+                const res = await fetch(`${API_BASE}/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: lastQuestion,
+                        answer: lastAnswer,
+                        feedback: type,
+                        comment
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Feedback failed");
+                alert("Thank you for your feedback!");
+            } catch (err) {
+                alert(err.message || "Could not submit feedback.");
+            }
+        }
+
+        fetchDocs();
+    </script>
+</body>
+</html>
